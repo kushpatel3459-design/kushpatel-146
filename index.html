@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<meta name="viewport"
+content="width=device-width,initial-scale=1">
+
+<title>BIONIC ARM</title>
+
+<style>
+
+body{
+
+background:#0b0f1a;
+font-family:Arial;
+color:white;
+text-align:center;
+margin:0;
+}
+
+h1{
+
+color:#00e5ff;
+font-size:40px;
+margin-top:20px;
+}
+
+.card{
+
+background:#151b2c;
+margin:20px;
+padding:20px;
+border-radius:20px;
+box-shadow:0 0 20px #00e5ff44;
+}
+
+button{
+
+width:260px;
+padding:18px;
+margin:10px;
+font-size:20px;
+border:none;
+border-radius:18px;
+color:white;
+font-weight:bold;
+cursor:pointer;
+transition:0.3s;
+}
+
+button:hover{
+
+transform:scale(1.05);
+}
+
+.connect{background:#00c853;}
+.phone{background:#2962ff;}
+.glass{background:#ff9100;}
+.thumb{background:#00b8d4;}
+.fist{background:#d500f9;}
+.open{background:#00c853;}
+.stop{background:#ff1744;}
+.voice{background:#7c4dff;}
+
+.slider{
+
+width:300px;
+}
+
+.rgb{
+
+height:10px;
+animation:rgb 4s linear infinite;
+}
+
+@keyframes rgb{
+
+0%{background:red;}
+25%{background:blue;}
+50%{background:green;}
+75%{background:yellow;}
+100%{background:purple;}
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="rgb"></div>
+
+<h1>BIONIC ARM</h1>
+
+<div class="card">
+
+<h2 id="status">
+Bluetooth: Disconnected
+</h2>
+
+<h2 id="battery">
+Battery: --
+</h2>
+
+<h2 id="mode">
+Mode: Idle
+</h2>
+
+<button class="connect"
+onclick="connectBluetooth()">
+
+CONNECT BLUETOOTH
+
+</button>
+
+<br>
+
+<button class="voice"
+onclick="startVoice()">
+
+VOICE COMMAND
+
+</button>
+
+<br><br>
+
+<h2>PREDEFINED GRIPS</h2>
+
+<button class="phone"
+onclick="sendCommand('PHONE')">
+
+PHONE GRIP
+
+</button>
+
+<br>
+
+<button class="glass"
+onclick="sendCommand('GLASS')">
+
+GLASS GRIP
+
+</button>
+
+<br>
+
+<button class="thumb"
+onclick="sendCommand('THUMB')">
+
+THUMB UP
+
+</button>
+
+<br>
+
+<button class="fist"
+onclick="sendCommand('FIST')">
+
+FIST MODE
+
+</button>
+
+<br>
+
+<button class="open"
+onclick="sendCommand('OPEN')">
+
+OPEN HAND
+
+</button>
+
+<br>
+
+<button class="stop"
+onclick="sendCommand('STOP')">
+
+EMERGENCY STOP
+
+</button>
+
+<br><br>
+
+<h2>Motion Speed</h2>
+
+<input type="range"
+min="1"
+max="20"
+value="10"
+class="slider"
+id="speedSlider"
+oninput="updateSpeed()">
+
+</div>
+
+<script>
+
+let characteristic;
+
+async function connectBluetooth(){
+
+try{
+
+const device =
+await navigator.bluetooth.requestDevice({
+
+acceptAllDevices:true,
+
+optionalServices:[
+'12345678-1234-1234-1234-123456789abc']
+
+});
+
+const server =
+await device.gatt.connect();
+
+const service =
+await server.getPrimaryService(
+'12345678-1234-1234-1234-123456789abc');
+
+characteristic =
+await service.getCharacteristic(
+'abcd1234-5678-1234-5678-abcdef123456');
+
+document.getElementById("status")
+.innerHTML =
+"Bluetooth: Connected";
+
+}
+
+catch(error){
+
+alert(error);
+}
+}
+
+async function sendCommand(command){
+
+if(!characteristic){
+
+alert("Connect Bluetooth");
+return;
+}
+
+let encoder =
+new TextEncoder();
+
+await characteristic.writeValue(
+encoder.encode(command));
+
+document.getElementById("mode")
+.innerHTML =
+"Mode: " + command;
+}
+
+async function updateSpeed(){
+
+let speed =
+document.getElementById("speedSlider").value;
+
+let encoder =
+new TextEncoder();
+
+await characteristic.writeValue(
+encoder.encode("SPEED"+speed));
+}
+
+function startVoice(){
+
+const recognition =
+new webkitSpeechRecognition();
+
+recognition.lang = "en-US";
+
+recognition.start();
+
+recognition.onresult =
+function(event){
+
+let command =
+event.results[0][0].transcript
+.toLowerCase();
+
+if(command.includes("phone")){
+
+sendCommand("PHONE");
+}
+
+else if(command.includes("glass")){
+
+sendCommand("GLASS");
+}
+
+else if(command.includes("thumb")){
+
+sendCommand("THUMB");
+}
+
+else if(command.includes("fist")){
+
+sendCommand("FIST");
+}
+
+else if(command.includes("open")){
+
+sendCommand("OPEN");
+}
+
+else if(command.includes("stop")){
+
+sendCommand("STOP");
+}
+};
+}
+
+</script>
+
+</body>
+
+</html>
